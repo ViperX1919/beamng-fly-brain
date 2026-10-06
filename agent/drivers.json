@@ -1,0 +1,15 @@
+{
+  "fly": {
+    "label": "Fly brain",
+    "cwd": "D:/Code/FruitFlyLLM/FlyDrones",
+    "cmd": ["D:/Code/FruitFlyLLM/.venv/Scripts/python.exe", "-u", "-m", "flydrones", "drive",
+            "--config", "configs/beamng_rays.yaml", "--log", "../runs/ingame_{time}.csv"],
+    "env": {"CUPY_CACHE_DIR": "D:/Code/FruitFlyLLM/.cache/cupy"}
+  },
+  "llm": {
+    "label": "LLM (LM Studio)",
+    "cwd": "D:/Code/BeamNG.tech",
+    "cmd": ["python", "-u", "agent/drive.py", "--log", "runs/ingame_{time}.jsonl"],
+    "env": {}
+  }
+}

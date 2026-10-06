@@ -1,0 +1,119 @@
+.llmdrive-app {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(20, 24, 32, 0.82);
+  color: #f2f2f2;
+  font-family: "Overpass", "Open Sans", sans-serif;
+  font-size: 13px;
+  pointer-events: auto;
+}
+
+.llmdrive-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.llmdrive-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-right: auto;
+}
+
+.llmdrive-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #777;
+}
+
+.llmdrive-dot.on { background: #33ff4d; }
+.llmdrive-dot.wait { background: #ff9900; }
+.llmdrive-dot.idle { background: #4cc9f0; }
+.llmdrive-dot.off { background: #ff2619; }
+
+.llmdrive-status {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.llmdrive-message {
+  flex: 1 1 auto;
+  min-height: 1.2em;
+  overflow: hidden;
+  color: rgba(242, 242, 242, 0.72);
+  font-size: 11px;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.llmdrive-buttons,
+.llmdrive-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.llmdrive-btn {
+  flex: 1 1 0;
+  padding: 6px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.llmdrive-btn:hover:not([disabled]) { background: rgba(255, 102, 0, 0.35); }
+.llmdrive-btn.active { border-color: #ff6600; background: rgba(255, 102, 0, 0.55); }
+.llmdrive-btn.stop { flex: 0 0 auto; padding: 6px 12px; border-color: rgba(255, 38, 25, 0.7); }
+.llmdrive-btn.small { flex: 0 0 auto; padding: 3px 10px; font-size: 11px; }
+.llmdrive-btn[disabled] { opacity: 0.4; cursor: default; }
+
+.llmdrive-speedrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: rgba(242, 242, 242, 0.8);
+}
+
+.llmdrive-speedrow input {
+  flex: 1 1 auto;
+  min-width: 0;
+  accent-color: #ff6600;
+}
+
+.llmdrive-number {
+  flex: 0 0 auto !important;
+  width: 3.6em;
+  padding: 1px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.4);
+  color: inherit;
+  font: inherit;
+  text-align: right;
+}
+
+.llmdrive-target {
+  min-width: 4.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.llmdrive-speed {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: rgba(242, 242, 242, 0.8);
+}

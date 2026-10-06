@@ -1,0 +1,21 @@
+{
+  "domElement": "<llmdrive></llmdrive>",
+  "name": "LLM Drive",
+  "types": [
+    "ui.apps.categories.vehicle_info"
+  ],
+  "description": "Start and stop an AI driver (fruit-fly brain or a local LLM) and toggle the ray display. Needs the LLM Drive companion service running (agent/service.py).",
+  "css": {
+    "right": "20px",
+    "top": "200px",
+    "height": "230px",
+    "width": "260px",
+    "min-width": "220px",
+    "min-height": "210px",
+    "max-width": "480px",
+    "max-height": "330px"
+  },
+  "author": "kiran + Claude",
+  "version": "0.1",
+  "directive": "llmdrive"
+}

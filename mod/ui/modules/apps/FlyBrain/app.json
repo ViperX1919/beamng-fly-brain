@@ -1,0 +1,21 @@
+{
+  "domElement": "<fly-brain></fly-brain>",
+  "name": "Fly Brain",
+  "types": [
+    "ui.apps.categories.vehicle_info"
+  ],
+  "description": "The fruit-fly brain that is driving, live: about 8,000 of its neurons drawn where they really sit, flashing as they fire, with what it reads from the car coming in and what it sends going out. Needs the LLM Drive fly driver running.",
+  "css": {
+    "left": "20px",
+    "top": "120px",
+    "height": "400px",
+    "width": "340px",
+    "min-width": "240px",
+    "min-height": "280px",
+    "max-width": "900px",
+    "max-height": "1000px"
+  },
+  "author": "kiran + Claude",
+  "version": "0.1",
+  "directive": "flyBrain"
+}

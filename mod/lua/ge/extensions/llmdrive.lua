@@ -50,6 +50,12 @@ local holding = false          -- true while a brake request is being sent as pa
 local clock = 0                -- real seconds since the extension loaded
 local driverWant = nil         -- driver the player asked for in game ("fly", "llm", ...) or nil
 local stopUntil = -1           -- sensor snapshots carry stopRequested until this time
+local driverPaused = false     -- the player paused the driver: its commands are ignored and the car is free
+-- Extra data a driver attaches to its commands for a HUD app to draw (the fly's "which neurons
+-- fired" frames). The mod does not interpret it: it keeps the newest few with a running number.
+local vizFrames, vizSeq = {}, 0
+local VIZ_KEEP = 12            -- frames kept; at 20 per second, enough for an app polling 5+ times a second
+local lastSense = nil          -- the snapshot returned to the driver on its last call
 local lastDriveAt = -100       -- when the last llm_drive call arrived
 local service = { seenAt = -100, state = "", message = "", drivers = {} } -- last report from the companion service
 local SERVICE_ALIVE_S = 4      -- no report for this long = the service is not running
@@ -461,6 +467,7 @@ local function sense()
     stepDone = stepDone,
     physicsRunning = be:getPhysicsRunning(),
     stopRequested = clock < stopUntil or nil, -- the player pressed Stop in game: the driver should exit
+    paused = driverPaused or nil,             -- the player pressed Pause: commands are being ignored
     settings = { targetSpeedKmh = config.targetSpeedKmh, aggression = config.aggression, steerStrength = config.steerStrength,
       roadInfluence = config.roadInfluence },
   }
@@ -469,6 +476,7 @@ end
 local function senseJson()
   local data = sense()
   if not data then return "no vehicle (load a level and spawn a car)", true end
+  lastSense = data
   return jsonEncode(data), false
 end
 
@@ -567,8 +575,19 @@ end
 function tools.llm_drive(args)
   args = args or {}
   noteDriverCall(args)
+  if type(args.viz) == "table" then
+    vizSeq = vizSeq + 1
+    args.viz.seq = vizSeq
+    vizFrames[#vizFrames + 1] = args.viz
+    if #vizFrames > VIZ_KEEP then table.remove(vizFrames, 1) end
+  end
   local veh = targetVehicle()
   if not veh then return "no vehicle (load a level and spawn a car)", true end
+  if driverPaused then -- the driver stays loaded and keeps sensing; the car is the player's until resumed
+    lastDriveAt = clock
+    noteLookahead(args)
+    return senseJson()
+  end
   control.steering = clamp(tonumber(args.steering) or 0, -1, 1)
   control.throttle = clamp(tonumber(args.throttle) or 0, 0, 1)
   control.brake = clamp(tonumber(args.brake) or 0, 0, 1)
@@ -612,13 +631,20 @@ end
 
 -- The driver gets the car the player is in right now, and keeps it if the player then switches cars.
 local function startDriver(name)
-  driverWant, stopUntil = tostring(name), -1
+  driverWant, stopUntil, driverPaused = tostring(name), -1, false
   local playerId = be:getPlayerVehicleID(0)
   boundVid = (playerId and playerId >= 0) and playerId or nil
 end
 
 local function stopDriver()
-  driverWant, stopUntil = nil, clock + STOP_WINDOW_S
+  driverWant, stopUntil, driverPaused = nil, clock + STOP_WINDOW_S, false
+end
+
+-- Pause: the driver keeps running (no reload to resume) but its commands are ignored and every input
+-- is let go, so the player can drive the car or leave it where it is. Resume hands it straight back.
+local function pauseDriver(on)
+  driverPaused = on == true
+  if driverPaused then release() end
 end
 
 -- for the UI: what is asked for, what the service says, whether something is actually driving
@@ -631,6 +657,7 @@ local function driverState()
     message = service.message,
     drivers = service.drivers,
     driving = clock - lastDriveAt < 1.5,
+    paused = driverPaused,
     speedKmh = veh and round(vec3(veh:getVelocity()):length() * 3.6, 0) or 0, -- of the driven car
     vehicle = boundVid and veh and veh.getJBeamFilename and veh:getJBeamFilename() or nil, -- the car a driver is bound to
     playerInIt = boundVid == nil or boundVid == be:getPlayerVehicleID(0),
@@ -638,6 +665,30 @@ local function driverState()
     targetSpeedKmh = config.targetSpeedKmh,
     aggression = config.aggression,
     roadInfluence = config.roadInfluence,
+  }
+end
+
+-- For a HUD app drawing the driver's inner workings: the frames it has not seen yet (those numbered
+-- above `since`), plus what the driver last read and sent. Costs no raycasts: it reuses the snapshot
+-- the driver was given.
+local function vizState(since)
+  since = tonumber(since) or 0
+  local frames = {}
+  for _, frame in ipairs(vizFrames) do
+    if frame.seq > since then frames[#frames + 1] = frame end
+  end
+  local s = lastSense or {}
+  return {
+    seq = vizSeq,
+    frames = frames,
+    driving = clock - lastDriveAt < 1.5,
+    paused = driverPaused,
+    want = driverWant,
+    control = control,
+    rays = s.rays,
+    rayRange = s.rayRange,
+    speedKmh = s.vehicle and s.vehicle.speedKmh or 0,
+    aheadBearingDeg = s.road and s.road.aheadBearingDeg or nil,
   }
 end
 
@@ -668,6 +719,7 @@ local schemas = {
       reverse = { type = "boolean", description = "Drive backwards: throttle then accelerates in reverse and brake stops the car. Arcade gearbox only (default false)" },
       lookahead = { type = "number", description = "Metres along the road to the aim point for this driver (default: the saved setting). Lasts until calls stop" },
       id = { type = "integer", description = "Vehicle to sense and drive. Default: the car the player was in when the driver first called; the driver keeps that car if the player switches to another" },
+      viz = { type = "object", description = "Anything the driver wants a HUD app to draw (e.g. the fly's neuron activity). Kept as the newest few frames, readable in the UI through extensions.llmdrive.vizState(since)" },
       duration = { type = "number", description = "Step mode: simulate this many seconds, then pause physics" },
     } },
   },
@@ -729,7 +781,7 @@ local function unbind()
   end
   -- nothing of the old driver's state may leak onto the car the player is in
   control.steering, control.throttle, control.brake, control.parkingbrake, control.reverse = 0, 0, 0, 0, false
-  controlActive, holding, boundVid = false, false, nil
+  controlActive, holding, boundVid, driverPaused = false, false, nil, false
   lastHeading, yawRateDps, lastRoadDir, route, electricsCache = nil, 0, nil, nil, nil
 end
 
@@ -876,6 +928,8 @@ M.getState = getState
 M.setConfig = setConfig
 M.startDriver = startDriver
 M.stopDriver = stopDriver
+M.pauseDriver = pauseDriver
+M.vizState = vizState
 M.driverState = driverState
 M.onUpdate = onUpdate
 M.onPreRender = onPreRender

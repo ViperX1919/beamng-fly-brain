@@ -22,6 +22,9 @@
           >
             {{ d.label }}
           </BngButton>
+          <BngButton :accent="driver.paused ? ACCENTS.main : ACCENTS.outlined" :disabled="!driver.want && !driver.driving" @click="togglePause">
+            {{ driver.paused ? "Resume" : "Pause" }}
+          </BngButton>
           <BngButton :accent="ACCENTS.destructive" :disabled="!driver.want && !driver.driving" @click="stopDriver">Stop</BngButton>
         </div>
       </div>
@@ -262,13 +265,14 @@ const driver = ref({})
 
 const driverList = computed(() => {
   const names = Object.keys(driver.value.drivers || {})
-  return names.length ? names.sort().map(name => ({ name, label: driver.value.drivers[name] })) : [{ name: "fly", label: "Fly brain" }, { name: "llm", label: "LLM" }]
+  return names.length ? names.sort().map(name => ({ name, label: driver.value.drivers[name] })) : [{ name: "fly", label: "Fly brain" }]
 })
 
 const driverStatus = computed(() => {
   const d = driver.value
   if (!d.serviceAlive) return d.driving ? "A driver started outside the game has the car." : "Companion service not running. Start it with: python agent\\service.py"
   const car = d.vehicle ? ` the ${d.vehicle}${d.playerInIt ? "" : " (not the car you are in)"}` : ""
+  if (d.paused && (d.want || d.driving)) return `Paused${car ? ":" + car : ""}. The fly has let go of the car and stays loaded; drive it yourself, or Resume.`
   if (d.driving) return (d.want ? `Driving${car}. ` : "Stopping. ") + (d.message || "")
   if (d.want) return "Starting: " + (d.message || "loading the driver")
   return (d.message ? d.message + ". " : "") + "Ready. The driver takes the car you are in when you start it, and keeps it if you switch to another car."
@@ -276,6 +280,10 @@ const driverStatus = computed(() => {
 
 async function startDriver(name) {
   await runRaw(`extensions.llmdrive.startDriver(${serialize(name)})`)
+}
+
+async function togglePause() {
+  await runRaw(`extensions.llmdrive.pauseDriver(${!driver.value.paused})`)
 }
 
 async function stopDriver() {

@@ -4,6 +4,8 @@
 
 The mod, LLM Drive, gives any program a distance sensor and a steering wheel through the game's built-in MCP server, so you can also plug in your own driver or a local language model. Built for BeamNG.drive 0.39 (no BeamNG.tech licence needed).
 
+> **Built with AI:** Claude, Anthropic's AI model, wrote most of the code and this README. The project's author directed it and tested the driving in game.
+
 ## Requirements
 
 - Windows and BeamNG.drive 0.39
